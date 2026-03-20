@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: facebook-page-poster
+    version: 1.0.0
+
+  # Multipart file upload limits
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 500MB      # Supports large video uploads
+      max-request-size: 520MB   # Slightly above max file size to accommodate form fields
+  web:
+    error:
+      include-message: always
+      include-binding-errors: always
+
+# Facebook Graph API configuration
+facebook:
+  page:
+    id: ${FACEBOOK_PAGE_ID:104653334639877}
+    access-token: ${FACEBOOK_PAGE_ACCESS_TOKEN:EAAWtCWCnbKQBQ3gBoRDreLtfFKfHTbzupn062t9qcgS2DMCsFnl4GGHe9SdLZBx3JpS5RpZAzNrNQq3gI4zV2yRyc2PU1g8zFx06pfu8ZAeq5kjXeI6SV0MytIulZArCVsrocqWj9PBXuUlYAPL02a7yMoePznu4ZAHpbtkog09ZBR0gkqpDf9FVGuurJHGnTSKzgtA9e2BnaXRhcOZCvAZD}
+  graph-api:
+    base-url: https://graph.facebook.com
+    version: v22.0              # Graph API version (pinned to v21.0 - latest stable as of March 2026)
+
+# Server configuration
+server:
+  port: 8080
+
+# SpringDoc / Swagger configuration
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: alpha
+    tags-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+
+# Logging configuration
+logging:
+  level:
+    com.facebook.poster: DEBUG
+    org.springframework.web.client: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/facebook-page-poster.log
+
