@@ -25,12 +25,12 @@ Supports text posts, link previews, YouTube embeds, single photos, photo albums/
 
 | Component       | Version / Details                        |
 |-----------------|------------------------------------------|
-| Java            | 21 (LTS)                                 |
-| Spring Boot     | 3.4.3                                    |
+| Java            | 25 (LTS)                                 |
+| Spring Boot     | 4.0.4                                    |
 | Build Tool      | Gradle                                   |
 | HTTP Client     | Spring 6 `RestClient` (synchronous)      |
-| Graph API       | Meta Graph API **v21.0**                 |
-| Docs            | SpringDoc OpenAPI 3 / Swagger UI 2.8.6   |
+| Graph API       | Meta Graph API **v22.0 or v25**          |
+| Docs            | SpringDoc OpenAPI 3 / Swagger UI 3.x     |
 | Lombok          | Latest via Spring Boot BOM               |
 | Logging         | SLF4J + Logback (with rolling file)      |
 
@@ -38,7 +38,7 @@ Supports text posts, link previews, YouTube embeds, single photos, photo albums/
 
 ## Prerequisites
 
-1. **JDK 21+** installed (`java -version`)
+1. **JDK 25+** installed (`java -version`)
 2. A **Facebook Page** you manage
 3. A **Page Access Token** with these permissions:
    - `pages_manage_posts`
