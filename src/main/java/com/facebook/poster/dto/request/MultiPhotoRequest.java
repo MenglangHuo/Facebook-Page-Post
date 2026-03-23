@@ -20,6 +20,12 @@ import java.util.List;
 @Schema(description = "Multipart request to post a photo album (carousel) to Facebook")
 public record MultiPhotoRequest(
 
+        @Schema(description = "Name of the partner to post to",
+                example = "my-page",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        @jakarta.validation.constraints.NotBlank(message = "partnerName is required")
+        String partnerName,
+
         @Schema(description = "Album caption / message",
                 example = "Photos from our team event! 🎉")
         @Size(max = 63206, message = "message must be at most 63206 characters")

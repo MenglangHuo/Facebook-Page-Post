@@ -17,6 +17,12 @@ import jakarta.validation.constraints.Size;
 @Schema(description = "Multipart request to post a single photo to Facebook")
 public record PhotoRequest(
 
+        @Schema(description = "Name of the partner to post to",
+                example = "my-page",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        @jakarta.validation.constraints.NotBlank(message = "partnerName is required")
+        String partnerName,
+
         @Schema(description = "Caption / message for the photo",
                 example = "Beautiful sunset today! 🌅")
         @Size(max = 63206, message = "message must be at most 63206 characters")

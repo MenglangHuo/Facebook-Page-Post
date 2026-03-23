@@ -1,9 +1,9 @@
 package com.facebook.poster.service;
 
 import com.facebook.poster.client.FacebookGraphClient;
-import com.facebook.poster.config.FacebookProperties;
 import com.facebook.poster.dto.request.ReelRequest;
 import com.facebook.poster.dto.response.PostResponse;
+import com.facebook.poster.entity.Partner;
 import com.facebook.poster.exception.FacebookApiException;
 import com.facebook.poster.util.ScheduleUtil;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -56,7 +56,7 @@ public class ReelPostService {
     private static final long SINGLE_CHUNK_LIMIT_BYTES = 100L * 1024 * 1024;
 
     private final FacebookGraphClient graphClient;
-    private final FacebookProperties props;
+    private final PartnerService partnerService;
 
     // -----------------------------------------------------------------------
     // Public entry point
@@ -81,10 +81,12 @@ public class ReelPostService {
         log.info("Publishing Reel | hasFile={} | videoUrl={} | scheduled={}",
                 hasFile, request.videoUrl(), request.scheduledPublishTime());
 
+        Partner partner = partnerService.getPartnerByName(request.partnerName());
+
         if (hasFile) {
-            return publishReelFromFile(file, request);
+            return publishReelFromFile(partner, file, request);
         } else {
-            return publishReelFromUrl(request);
+            return publishReelFromUrl(partner, request);
         }
     }
 
@@ -98,10 +100,10 @@ public class ReelPostService {
      * <p>Uses the {@code source_type=FROM_FILE_URL} parameter so Facebook fetches
      * the video from the provided URL directly.</p>
      */
-    private PostResponse publishReelFromUrl(ReelRequest request) {
+    private PostResponse publishReelFromUrl(Partner partner, ReelRequest request) {
         log.debug("Reel URL flow: start phase | url={}", request.videoUrl());
 
-        String endpoint = "/" + props.getPage().getId() + "/video_reels";
+        String endpoint = "/" + partner.getFacebookPageId() + "/video_reels";
         Optional<Long> scheduledTs = ScheduleUtil.toUnixSeconds(request.scheduledPublishTime());
 
         // ---- Start phase: register the remote URL ----
@@ -111,7 +113,7 @@ public class ReelPostService {
         startParams.add("source_type", "FROM_FILE_URL");
         startParams.add("file_url", request.videoUrl());
 
-        JsonNode startResponse = graphClient.postForm(endpoint, startParams);
+        JsonNode startResponse = graphClient.postForm(endpoint, partner.getAccessToken(), startParams);
         String videoId = startResponse.path("video_id").asText();
 
         if (videoId.isBlank()) {
@@ -121,7 +123,7 @@ public class ReelPostService {
         log.debug("Reel start phase complete | video_id={}", videoId);
 
         // ---- Finish phase: publish or schedule ----
-        return finishReelUpload(endpoint, videoId, request.caption(), scheduledTs);
+        return finishReelUpload(endpoint, partner.getAccessToken(), videoId, request.caption(), scheduledTs);
     }
 
     // -----------------------------------------------------------------------
@@ -139,7 +141,7 @@ public class ReelPostService {
      * and the upload is attempted anyway — Facebook may reject it.
      * TODO: Implement chunked/resumable upload for files > 100 MB.</p>
      */
-    private PostResponse publishReelFromFile(MultipartFile file, ReelRequest request) {
+    private PostResponse publishReelFromFile(Partner partner, MultipartFile file, ReelRequest request) {
         if (file.getSize() > SINGLE_CHUNK_LIMIT_BYTES) {
             log.warn("Reel file size ({} bytes) exceeds the recommended single-chunk limit (100 MB). "
                     + "Consider implementing chunked upload for large files.", file.getSize());
@@ -147,7 +149,7 @@ public class ReelPostService {
             // https://developers.facebook.com/docs/video-api/guides/resumable-upload
         }
 
-        String endpoint = "/" + props.getPage().getId() + "/video_reels";
+        String endpoint = "/" + partner.getFacebookPageId() + "/video_reels";
         Optional<Long> scheduledTs = ScheduleUtil.toUnixSeconds(request.scheduledPublishTime());
 
         // ---- Step 1: Start phase — get video_id and upload_url ----
@@ -158,7 +160,7 @@ public class ReelPostService {
         startParams.add("upload_phase", "start");
         startParams.add("video_state", "UNPUBLISHED");
 
-        JsonNode startResponse = graphClient.postForm(endpoint, startParams);
+        JsonNode startResponse = graphClient.postForm(endpoint, partner.getAccessToken(), startParams);
         String videoId   = startResponse.path("video_id").asText();
         String uploadUrl = startResponse.path("upload_url").asText();
 
@@ -172,14 +174,13 @@ public class ReelPostService {
         // The upload URL is absolute (e.g. https://rupload.facebook.com/...).
         // We use the multipartRestClient with the FULL URL (not relative path).
         Map<String, String> uploadParams = new HashMap<>();
-        uploadParams.put("access_token", props.getPage().getAccessToken());
 
         log.debug("Reel file flow: uploading binary to upload_url");
-        graphClient.postMultipartFile(uploadUrl, file, "source", uploadParams);
+        graphClient.postMultipartFile(uploadUrl, partner.getAccessToken(), file, "source", uploadParams);
         log.debug("Reel file flow: binary upload complete");
 
         // ---- Step 3: Finish phase — publish or schedule ----
-        return finishReelUpload(endpoint, videoId, request.caption(), scheduledTs);
+        return finishReelUpload(endpoint, partner.getAccessToken(), videoId, request.caption(), scheduledTs);
     }
 
     // -----------------------------------------------------------------------
@@ -195,7 +196,7 @@ public class ReelPostService {
      * @param scheduledTs optional Unix epoch seconds for scheduling
      * @return structured {@link PostResponse}
      */
-    private PostResponse finishReelUpload(String endpoint, String videoId,
+    private PostResponse finishReelUpload(String endpoint, String accessToken, String videoId,
                                            String caption, Optional<Long> scheduledTs) {
         log.debug("Reel finish phase | video_id={} | scheduled={}", videoId, scheduledTs.isPresent());
 
@@ -210,7 +211,7 @@ public class ReelPostService {
 
         scheduledTs.ifPresent(ts -> finishParams.add("scheduled_publish_time", ts.toString()));
 
-        JsonNode finishResponse = graphClient.postForm(endpoint, finishParams);
+        JsonNode finishResponse = graphClient.postForm(endpoint, accessToken, finishParams);
         log.debug("Reel finish phase response: {}", finishResponse);
 
         boolean isScheduled = scheduledTs.isPresent();

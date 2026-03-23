@@ -14,14 +14,40 @@ spring:
       include-message: always
       include-binding-errors: always
 
-# Facebook Graph API configuration
-facebook:
-  page:
-    id: ${FACEBOOK_PAGE_ID:104653334639877}
-    access-token: ${FACEBOOK_PAGE_ACCESS_TOKEN:EAAWtCWCnbKQBQ3gBoRDreLtfFKfHTbzupn062t9qcgS2DMCsFnl4GGHe9SdLZBx3JpS5RpZAzNrNQq3gI4zV2yRyc2PU1g8zFx06pfu8ZAeq5kjXeI6SV0MytIulZArCVsrocqWj9PBXuUlYAPL02a7yMoePznu4ZAHpbtkog09ZBR0gkqpDf9FVGuurJHGnTSKzgtA9e2BnaXRhcOZCvAZD}
-  graph-api:
-    base-url: https://graph.facebook.com
-    version: v22.0              # Graph API version (pinned to v21.0 - latest stable as of March 2026)
+  # ── Datasource (overridden per profile) ─────────────────────────────
+  datasource:
+    url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:54323}/${DATABASE_NAME:crm_app}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:crm-bot@123}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: CRM-HikariCP
+      maximum-pool-size: ${HIKARI_MAX_POOL:10}
+      minimum-idle: ${HIKARI_MIN_IDLE:5}
+      connection-timeout: ${HIKARI_CON_TIMEOUT:30000}
+      idle-timeout: ${HIKARI_IDLE_TIMEOUT:600000}
+      max-lifetime: ${HIKARI_MAX_LIFETIME:1800000}
+      keepalive-time: ${HIKARI_KEEP_ALIVE:300000}
+      connection-test-query: SELECT 1
+      leak-detection-threshold: 60000
+
+  # ── JPA base (overridden per profile) ───────────────────────────────
+  jpa:
+    open-in-view: false
+    show-sql: ${JPA_SHOW_SQL:true}
+    properties:
+      hibernate:
+        format_sql: ${HIBERNATE_FORMAT_SQL:false}
+        jdbc:
+          batch_size: 50
+          time_zone: Asia/Phnom_Penh
+          batch_versioned_data: true
+        order_inserts: true
+        order_updates: true
+        generate_statistics: false
+    hibernate:
+      ddl-auto: ${HIBERNATE_DDL_AUTO:update}
+      database-platform: org.hibernate.dialect.PostgreSQLDialect
 
 # Server configuration
 server:
@@ -47,3 +73,12 @@ logging:
   file:
     name: logs/facebook-page-poster.log
 
+
+# Facebook Graph API configuration
+facebook:
+  page:
+    id: ${FACEBOOK_PAGE_ID:1054115294447956}
+    access-token: ${FACEBOOK_PAGE_ACCESS_TOKEN:EAAM8tYAZBPCoBQ40kLbOdXzns8o4YiySIYBaOzKSEg0xqbxO7uSjGXMzXrnewZCBdLZCcfl2BkomAdRLI5PlKuJZCVut9y0IUZA7rQBYZCD7eud9z2x2tTjWMVKHmOnSeHbzYmRKFaZCvyWOeSsMLZBhQGfgCq3he2mlhoR5xdSSrAsIBBOJomgrNweTGvB9IPud2wmyuAh5ArG64OmKBfeZCICuZB}
+  graph-api:
+    base-url: https://graph.facebook.com
+    version: v22.0

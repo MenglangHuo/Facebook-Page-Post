@@ -19,6 +19,12 @@ import jakarta.validation.constraints.Size;
 @Schema(description = "Multipart request to publish a Reel to a Facebook Page")
 public record ReelRequest(
 
+        @Schema(description = "Name of the partner to post to",
+                example = "my-page",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        @jakarta.validation.constraints.NotBlank(message = "partnerName is required")
+        String partnerName,
+
         @Schema(description = "Reel caption",
                 example = "Behind the scenes at our office 🎬 #BTS #Tech")
         @Size(max = 2200, message = "caption must be at most 2200 characters")

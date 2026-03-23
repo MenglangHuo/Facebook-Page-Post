@@ -1,9 +1,9 @@
 package com.facebook.poster.service;
 
 import com.facebook.poster.client.FacebookGraphClient;
-import com.facebook.poster.config.FacebookProperties;
 import com.facebook.poster.dto.request.TextLinkRequest;
 import com.facebook.poster.dto.response.PostResponse;
+import com.facebook.poster.entity.Partner;
 import com.facebook.poster.util.ScheduleUtil;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +27,7 @@ import java.util.Optional;
 public class TextPostService {
 
     private final FacebookGraphClient graphClient;
-    private final FacebookProperties props;
+    private final PartnerService partnerService;
 
     // -----------------------------------------------------------------------
     // Text / Link post
@@ -42,14 +42,15 @@ public class TextPostService {
     public PostResponse publishTextPost(TextLinkRequest request) {
         log.info("Publishing text/link post | scheduled={}", request.scheduledPublishTime());
 
-        String endpoint = "/" + props.getPage().getId() + "/feed";
+        Partner partner = partnerService.getPartnerByName(request.partnerName());
+        String endpoint = "/" + partner.getFacebookPageId() + "/feed";
         MultiValueMap<String, String> params = buildFeedParams(
                 request.message(),
                 request.link(),
                 request.scheduledPublishTime()
         );
 
-        JsonNode response = graphClient.postForm(endpoint, params);
+        JsonNode response = graphClient.postForm(endpoint, partner.getAccessToken(), params);
         return buildResponse(response, request.scheduledPublishTime());
     }
 

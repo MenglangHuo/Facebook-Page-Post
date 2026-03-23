@@ -156,6 +156,9 @@ public class FacebookPostController {
         @ApiResponse(responseCode = "502", description = "Facebook API server error")
     })
     public ResponseEntity<PostResponse> postPhoto(
+            @Parameter(description = "Name of the partner to post to")
+            @RequestParam("partnerName") String partnerName,
+
             @Parameter(description = "Binary image file (JPEG, PNG, GIF, etc.)")
             @RequestPart(value = "image", required = false) MultipartFile image,
 
@@ -174,7 +177,7 @@ public class FacebookPostController {
         log.info("POST /photo | hasFile={} | photoUrl={} | scheduled={}",
                 image != null && !image.isEmpty(), photoUrl, scheduledPublishTime);
 
-        PhotoRequest request = new PhotoRequest(message, photoUrl, link, scheduledPublishTime);
+        PhotoRequest request = new PhotoRequest(partnerName, message, photoUrl, link, scheduledPublishTime);
         PostResponse response = photoPostService.publishSinglePhoto(image, request);
         return ResponseEntity.ok(response);
     }
@@ -211,6 +214,9 @@ public class FacebookPostController {
         @ApiResponse(responseCode = "502", description = "Facebook API server error")
     })
     public ResponseEntity<PostResponse> postMultiPhoto(
+            @Parameter(description = "Name of the partner to post to")
+            @RequestParam("partnerName") String partnerName,
+
             @Parameter(description = "Binary image files (max 10)")
             @RequestPart(value = "images", required = false) List<MultipartFile> images,
 
@@ -229,8 +235,9 @@ public class FacebookPostController {
         log.info("POST /multi-photo | fileCount={} | urlCount={} | scheduled={}",
                 fileCount, urlCount, scheduledPublishTime);
 
+        MultiPhotoRequest request = new MultiPhotoRequest(partnerName, message, photoUrls, scheduledPublishTime);
         PostResponse response = photoPostService.publishMultiPhoto(
-                images, photoUrls, message, scheduledPublishTime);
+                images, request);
         return ResponseEntity.ok(response);
     }
 
@@ -262,6 +269,9 @@ public class FacebookPostController {
         @ApiResponse(responseCode = "502", description = "Facebook API server error")
     })
     public ResponseEntity<PostResponse> postVideo(
+            @Parameter(description = "Name of the partner to post to")
+            @RequestParam("partnerName") String partnerName,
+
             @Parameter(description = "Binary video file (MP4, MOV, etc., max 500 MB)")
             @RequestPart(value = "video", required = false) MultipartFile video,
 
@@ -280,7 +290,7 @@ public class FacebookPostController {
         log.info("POST /video | hasFile={} | videoUrl={} | scheduled={}",
                 video != null && !video.isEmpty(), videoUrl, scheduledPublishTime);
 
-        VideoRequest request = new VideoRequest(title, description, videoUrl, scheduledPublishTime);
+        VideoRequest request = new VideoRequest(partnerName, title, description, videoUrl, scheduledPublishTime);
         PostResponse response = videoPostService.publishVideo(video, request);
         return ResponseEntity.ok(response);
     }
@@ -320,6 +330,9 @@ public class FacebookPostController {
         @ApiResponse(responseCode = "502", description = "Facebook API server error")
     })
     public ResponseEntity<PostResponse> postReel(
+            @Parameter(description = "Name of the partner to post to")
+            @RequestParam("partnerName") String partnerName,
+
             @Parameter(description = "Binary video file for the Reel (MP4, max ~100 MB for single-chunk upload)")
             @RequestPart(value = "video", required = false) MultipartFile video,
 
@@ -335,7 +348,7 @@ public class FacebookPostController {
         log.info("POST /reel | hasFile={} | videoUrl={} | scheduled={}",
                 video != null && !video.isEmpty(), videoUrl, scheduledPublishTime);
 
-        ReelRequest request = new ReelRequest(caption, videoUrl, scheduledPublishTime);
+        ReelRequest request = new ReelRequest(partnerName, caption, videoUrl, scheduledPublishTime);
         PostResponse response = reelPostService.publishReel(video, request);
         return ResponseEntity.ok(response);
     }

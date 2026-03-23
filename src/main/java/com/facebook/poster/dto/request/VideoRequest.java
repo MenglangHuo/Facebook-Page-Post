@@ -17,6 +17,12 @@ import jakarta.validation.constraints.Size;
 @Schema(description = "Multipart request to post a video to a Facebook Page")
 public record VideoRequest(
 
+        @Schema(description = "Name of the partner to post to",
+                example = "my-page",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        @jakarta.validation.constraints.NotBlank(message = "partnerName is required")
+        String partnerName,
+
         @Schema(description = "Video title",
                 example = "Product Demo — Spring 2026")
         @Size(max = 255, message = "title must be at most 255 characters")

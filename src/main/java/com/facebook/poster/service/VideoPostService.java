@@ -1,9 +1,9 @@
 package com.facebook.poster.service;
 
 import com.facebook.poster.client.FacebookGraphClient;
-import com.facebook.poster.config.FacebookProperties;
 import com.facebook.poster.dto.request.VideoRequest;
 import com.facebook.poster.dto.response.PostResponse;
+import com.facebook.poster.entity.Partner;
 import com.facebook.poster.exception.FacebookApiException;
 import com.facebook.poster.util.ScheduleUtil;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -41,7 +41,7 @@ import java.util.Optional;
 public class VideoPostService {
 
     private final FacebookGraphClient graphClient;
-    private final FacebookProperties props;
+    private final PartnerService partnerService;
 
     // -----------------------------------------------------------------------
     // Publish video
@@ -66,15 +66,16 @@ public class VideoPostService {
         log.info("Publishing video post | hasFile={} | videoUrl={} | scheduled={}",
                 hasFile, request.videoUrl(), request.scheduledPublishTime());
 
-        String endpoint = "/" + props.getPage().getId() + "/videos";
+        Partner partner = partnerService.getPartnerByName(request.partnerName());
+        String endpoint = "/" + partner.getFacebookPageId() + "/videos";
         Optional<Long> scheduledTs = ScheduleUtil.toUnixSeconds(request.scheduledPublishTime());
 
         JsonNode response;
 
         if (hasFile) {
-            response = uploadVideoFile(endpoint, file, request, scheduledTs);
+            response = uploadVideoFile(endpoint, partner.getAccessToken(), file, request, scheduledTs);
         } else {
-            response = uploadVideoByUrl(endpoint, request, scheduledTs);
+            response = uploadVideoByUrl(endpoint, partner.getAccessToken(), request, scheduledTs);
         }
 
         String videoId = response.path("id").asText();
@@ -94,7 +95,7 @@ public class VideoPostService {
     /**
      * Uploads a binary video via multipart to {@code /{pageId}/videos}.
      */
-    private JsonNode uploadVideoFile(String endpoint, MultipartFile file,
+    private JsonNode uploadVideoFile(String endpoint, String accessToken, MultipartFile file,
                                      VideoRequest request, Optional<Long> scheduledTs) {
         Map<String, String> params = new HashMap<>();
 
@@ -109,7 +110,7 @@ public class VideoPostService {
         log.debug("Uploading video file '{}' ({} bytes) to {}",
                 file.getOriginalFilename(), file.getSize(), endpoint);
 
-        return graphClient.postMultipartFile(endpoint, file, "source", params);
+        return graphClient.postMultipartFile(endpoint, accessToken, file, "source", params);
     }
 
     // -----------------------------------------------------------------------
@@ -122,7 +123,7 @@ public class VideoPostService {
      * <p>Facebook will fetch the video from the provided URL. The URL must be
      * publicly accessible and point to a supported video format (MP4 recommended).</p>
      */
-    private JsonNode uploadVideoByUrl(String endpoint, VideoRequest request,
+    private JsonNode uploadVideoByUrl(String endpoint, String accessToken, VideoRequest request,
                                       Optional<Long> scheduledTs) {
         MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
 
@@ -137,6 +138,6 @@ public class VideoPostService {
 
         log.debug("Uploading video by URL: {}", request.videoUrl());
 
-        return graphClient.postForm(endpoint, params);
+        return graphClient.postForm(endpoint, accessToken, params);
     }
 }

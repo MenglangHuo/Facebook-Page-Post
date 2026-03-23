@@ -15,6 +15,12 @@ import jakarta.validation.constraints.Size;
 @Schema(description = "Request to create a text or text+link Facebook post")
 public record TextLinkRequest(
 
+        @Schema(description = "Name of the partner to post to",
+                example = "my-page",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotBlank(message = "partnerName is required")
+        String partnerName,
+
         @Schema(description = "Post message / caption",
                 example = "Check out this awesome article!",
                 requiredMode = Schema.RequiredMode.REQUIRED)

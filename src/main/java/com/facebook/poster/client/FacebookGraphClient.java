@@ -1,6 +1,5 @@
 package com.facebook.poster.client;
 
-import com.facebook.poster.config.FacebookProperties;
 import com.facebook.poster.exception.FacebookApiException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -34,7 +33,6 @@ public class FacebookGraphClient {
 
     private final RestClient facebookRestClient;
     private final RestClient multipartRestClient;
-    private final FacebookProperties props;
     private final ObjectMapper objectMapper;
 
     // -----------------------------------------------------------------------
@@ -48,9 +46,9 @@ public class FacebookGraphClient {
      * @param params   form fields (access_token is appended automatically)
      * @return parsed JSON response node
      */
-    public JsonNode postForm(String endpoint, MultiValueMap<String, String> params) {
+    public JsonNode postForm(String endpoint, String accessToken, MultiValueMap<String, String> params) {
         // Inject the page access token
-        params.add("access_token", props.getPage().getAccessToken());
+        params.add("access_token", accessToken);
 
         log.debug("Graph API POST (form) → {} | params={}", endpoint,
                 sanitizeForLog(params));
@@ -79,13 +77,14 @@ public class FacebookGraphClient {
     /**
      * Uploads a binary file to a Graph API endpoint via {@code multipart/form-data}.
      *
-     * @param endpoint  relative path, e.g. "/{pageId}/photos"
-     * @param file      the file to upload
-     * @param fieldName form field name for the file (e.g. "source" or "source")
+     * @param endpoint    relative path, e.g. "/{pageId}/photos"
+     * @param accessToken the Facebook Page Access Token to use
+     * @param file        the file to upload
+     * @param fieldName   form field name for the file (e.g. "source" or "source")
      * @param extraParams additional string form fields (access_token appended automatically)
      * @return parsed JSON response node
      */
-    public JsonNode postMultipartFile(String endpoint, MultipartFile file,
+    public JsonNode postMultipartFile(String endpoint, String accessToken, MultipartFile file,
                                       String fieldName, Map<String, String> extraParams) {
         try {
             MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
@@ -96,7 +95,7 @@ public class FacebookGraphClient {
 
             // Extra string fields (message, title, published, etc.)
             extraParams.forEach(body::add);
-            body.add("access_token", props.getPage().getAccessToken());
+            body.add("access_token", accessToken);
 
             log.debug("Graph API POST (multipart-file) → {} | file={} size={}",
                     endpoint, file.getOriginalFilename(), file.getSize());
@@ -126,9 +125,9 @@ public class FacebookGraphClient {
      * @param params      form fields including the URL field
      * @return parsed JSON response node
      */
-    public JsonNode postFormWithUrl(String endpoint, MultiValueMap<String, String> params) {
+    public JsonNode postFormWithUrl(String endpoint, String accessToken, MultiValueMap<String, String> params) {
         // Delegates to postForm — separated for readability at call sites
-        return postForm(endpoint, params);
+        return postForm(endpoint, accessToken, params);
     }
 
     // -----------------------------------------------------------------------
